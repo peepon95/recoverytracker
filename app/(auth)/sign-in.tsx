@@ -24,6 +24,7 @@ export default function SignIn() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -40,13 +41,18 @@ export default function SignIn() {
     if (Object.keys(e).length) { setErrors(e); return; }
 
     setLoading(true);
-    const { error } = mode === 'signin'
-      ? await signIn(email.trim().toLowerCase(), password)
-      : await signUp(email.trim().toLowerCase(), password);
-    setLoading(false);
-
-    if (error) {
-      Alert.alert('Error', error.message);
+    if (mode === 'signin') {
+      const { error } = await signIn(email.trim().toLowerCase(), password);
+      setLoading(false);
+      if (error) Alert.alert('Error', error.message);
+    } else {
+      const { error, needsConfirmation } = await signUp(email.trim().toLowerCase(), password);
+      setLoading(false);
+      if (error) {
+        Alert.alert('Error', error.message);
+      } else if (needsConfirmation) {
+        setAwaitingConfirmation(true);
+      }
     }
   };
 
@@ -73,6 +79,21 @@ export default function SignIn() {
               <Text style={styles.tagline}>Your daily recovery companion</Text>
             </View>
 
+            {awaitingConfirmation ? (
+              <View style={styles.form}>
+                <Text style={styles.sentIcon}>📬</Text>
+                <Text style={styles.heading}>Confirm your email</Text>
+                <Text style={styles.sub}>
+                  We sent a confirmation link to{'\n'}
+                  <Text style={styles.emailHighlight}>{email}</Text>
+                  {'\n\n'}Click the link in the email, then come back and sign in.
+                </Text>
+                <Button
+                  label="Back to sign in"
+                  onPress={() => { setAwaitingConfirmation(false); setMode('signin'); setPassword(''); setConfirmPassword(''); }}
+                />
+              </View>
+            ) : (
             <View style={styles.form}>
               <Text style={styles.heading}>
                 {mode === 'signin' ? 'Sign in' : 'Create account'}
@@ -124,6 +145,7 @@ export default function SignIn() {
                 </Text>
               </TouchableOpacity>
             </View>
+            )}
           </View>
         </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
@@ -157,4 +179,7 @@ const styles = StyleSheet.create({
   switchRow: { alignItems: 'center', paddingTop: 4 },
   switchText: { fontSize: 14, color: Colors.textSecondary },
   switchLink: { color: Colors.primary, fontWeight: '600' },
+  sentIcon: { fontSize: 40 },
+  sub: { fontSize: 14, color: Colors.textSecondary, lineHeight: 20 },
+  emailHighlight: { color: Colors.primary, fontWeight: '600' },
 });

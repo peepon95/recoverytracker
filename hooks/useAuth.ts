@@ -23,8 +23,9 @@ export function useAuth() {
   }, []);
 
   const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
-    return { error };
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    const needsConfirmation = !error && !data.session;
+    return { error, needsConfirmation };
   };
 
   const signIn = async (email: string, password: string) => {
