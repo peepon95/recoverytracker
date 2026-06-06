@@ -17,6 +17,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { OnboardingState, InjurySide } from '@/types';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 const ONBOARDING_KEY = 'onboarding_draft';
 
@@ -24,10 +25,23 @@ export default function Step4() {
   const { user } = useAuth();
   const { completeOnboarding } = useProfile(user?.id);
   const [goal, setGoal] = useState('');
+  const [customGoal, setCustomGoal] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const selectPreset = (g: string) => {
+    setGoal(g);
+    setCustomGoal('');
+  };
+
+  const handleCustomGoalChange = (text: string) => {
+    setCustomGoal(text);
+    setGoal(text.trim() ? text.trim() : '');
+  };
+
+  const activeGoal = customGoal.trim() ? customGoal.trim() : goal;
+
   const handleFinish = async () => {
-    if (!goal) { Alert.alert('Pick a goal to continue.'); return; }
+    if (!activeGoal) { Alert.alert('Pick a goal or write your own to continue.'); return; }
 
     setSaving(true);
     try {
@@ -39,7 +53,7 @@ export default function Step4() {
         current_week: draft.current_week ?? 1,
         total_recovery_months: draft.total_recovery_months ?? 6,
         had_surgery: draft.had_surgery ?? false,
-        recovery_goal: goal,
+        recovery_goal: activeGoal,
       };
       const { error } = await completeOnboarding(data);
       if (error) throw error;
@@ -69,21 +83,31 @@ export default function Step4() {
           {RECOVERY_GOALS.map((g) => (
             <TouchableOpacity
               key={g}
-              style={[styles.goalItem, goal === g && styles.goalItemSelected]}
-              onPress={() => setGoal(g)}
+              style={[styles.goalItem, goal === g && !customGoal && styles.goalItemSelected]}
+              onPress={() => selectPreset(g)}
             >
-              <Text style={[styles.goalText, goal === g && styles.goalTextSelected]}>{g}</Text>
-              {goal === g && <Text style={styles.check}>✓</Text>}
+              <Text style={[styles.goalText, goal === g && !customGoal && styles.goalTextSelected]}>{g}</Text>
+              {goal === g && !customGoal ? <Text style={styles.check}>✓</Text> : null}
             </TouchableOpacity>
           ))}
         </View>
+
+        <Text style={styles.orLabel}>Or write your own</Text>
+        <Input
+          placeholder="e.g. Run a 5K by September"
+          value={customGoal}
+          onChangeText={handleCustomGoalChange}
+          multiline
+          numberOfLines={3}
+          style={styles.customInput}
+        />
 
         <View style={styles.btnRow}>
           <Button label="Back" variant="secondary" onPress={() => router.back()} style={styles.btnHalf} />
           <Button
             label={saving ? '' : "Let's go!"}
             onPress={handleFinish}
-            disabled={!goal || saving}
+            disabled={!activeGoal || saving}
             loading={saving}
             style={styles.btnHalf}
           />
@@ -119,4 +143,6 @@ const styles = StyleSheet.create({
   check: { fontSize: 16, color: Colors.primary },
   btnRow: { flexDirection: 'row', gap: 12, marginTop: 8 },
   btnHalf: { flex: 1 },
+  orLabel: { fontSize: 13, fontWeight: '600', color: Colors.textSecondary, textAlign: 'center' },
+  customInput: { minHeight: 80, textAlignVertical: 'top', paddingTop: 12 },
 });

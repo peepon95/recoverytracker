@@ -20,7 +20,7 @@ export function Input({ label, error, containerStyle, style, ...props }: InputPr
 
   return (
     <View style={[styles.container, containerStyle]}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
         style={[
           styles.input,
@@ -33,7 +33,7 @@ export function Input({ label, error, containerStyle, style, ...props }: InputPr
         onBlur={() => setFocused(false)}
         {...props}
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
 }
