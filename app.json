@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "RecoveryTracker",
+    "slug": "recovery-tracker",
+    "version": "1.0.0",
+    "scheme": "recovery-tracker",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.recoverytracker.app"
+    },
+    "android": {
+      "package": "com.recoverytracker.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1D9E75",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "RecoveryTracker",
+      "shortName": "Recovery",
+      "description": "Your daily recovery companion",
+      "themeColor": "#1D9E75",
+      "backgroundColor": "#FFFFFF",
+      "lang": "en",
+      "scope": "/",
+      "orientation": "portrait",
+      "display": "standalone",
+      "startUrl": "/"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-image-picker",
+      "expo-av",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow RecoveryTracker to access your photos for progress tracking.",
+          "cameraPermission": "Allow RecoveryTracker to use the camera to capture recovery photos and videos."
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
