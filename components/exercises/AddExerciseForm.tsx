@@ -57,7 +57,7 @@ export function AddExerciseForm({ visible, onClose, onSubmit }: AddExerciseFormP
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
+    <Modal visible={visible} animationType="slide" transparent={false}>
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
           <Text style={styles.title}>Add Exercise</Text>

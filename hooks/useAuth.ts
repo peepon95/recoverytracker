@@ -2,24 +2,21 @@ import { useEffect, useState } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 
-// Temporary demo ID used when auth is bypassed
-const DEMO_USER_ID = 'demo-user-11111111-1111-1111-1111-111111111111';
-const demoUser = { id: DEMO_USER_ID } as User;
-
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User>(demoUser);
-  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      setUser(session?.user ?? demoUser);
+      setUser(session?.user ?? null);
+      setLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
-      setUser(session?.user ?? demoUser);
+      setUser(session?.user ?? null);
     });
 
     return () => subscription.unsubscribe();
@@ -38,7 +35,6 @@ export function useAuth() {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    setUser(demoUser);
   };
 
   return { session, user, loading, signUp, signIn, signOut };
