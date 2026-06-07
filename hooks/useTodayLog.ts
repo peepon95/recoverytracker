@@ -5,19 +5,21 @@ import { DailyLog, MediaUpload } from '@/types';
 export function useTodayLog(userId: string | undefined, selectedDate: string) {
   const [logs, setLogs] = useState<DailyLog[]>([]);
   const [media, setMedia] = useState<MediaUpload[]>([]);
+  const [journalNote, setJournalNote] = useState('');
   const [loading, setLoading] = useState(true);
 
   const fetchLogs = useCallback(async () => {
     if (!userId) {
       setLogs([]);
       setMedia([]);
+      setJournalNote('');
       setLoading(false);
       return;
     }
 
     setLoading(true);
 
-    const [logsRes, mediaRes] = await Promise.all([
+    const [logsRes, mediaRes, journalRes] = await Promise.all([
       supabase
         .from('daily_logs')
         .select('*, exercise:exercises(*)')
@@ -28,10 +30,17 @@ export function useTodayLog(userId: string | undefined, selectedDate: string) {
         .select('*')
         .eq('user_id', userId)
         .eq('log_date', selectedDate),
+      supabase
+        .from('journal_entries')
+        .select('notes')
+        .eq('user_id', userId)
+        .eq('log_date', selectedDate)
+        .maybeSingle(),
     ]);
 
     setLogs(logsRes.data ?? []);
     setMedia(mediaRes.data ?? []);
+    setJournalNote(journalRes.data?.notes ?? '');
     setLoading(false);
   }, [selectedDate, userId]);
 
@@ -95,16 +104,55 @@ export function useTodayLog(userId: string | undefined, selectedDate: string) {
     await fetchLogs();
   };
 
+  const ensureJournalEntry = async (weekNumber: number, notes?: string) => {
+    if (!userId) return;
+    await supabase.from('journal_entries').upsert(
+      {
+        user_id: userId,
+        week_number: weekNumber,
+        log_date: selectedDate,
+        notes: notes ?? journalNote ?? '',
+      },
+      { onConflict: 'user_id,log_date' }
+    );
+  };
+
+  const saveJournalNote = async (weekNumber: number, notes: string) => {
+    if (!userId) return;
+    await ensureJournalEntry(weekNumber, notes);
+    await fetchLogs();
+  };
+
+  const addJournalMedia = async (
+    weekNumber: number,
+    storagePath: string,
+    mediaType: 'photo' | 'video'
+  ) => {
+    if (!userId) return;
+    await ensureJournalEntry(weekNumber);
+    await supabase.from('media_uploads').insert({
+      user_id: userId,
+      exercise_id: null,
+      log_date: selectedDate,
+      storage_path: storagePath,
+      media_type: mediaType,
+    });
+    await fetchLogs();
+  };
+
   const completedCount = logs.filter((l) => l.completed).length;
 
   return {
     logs,
     media,
+    journalNote,
     loading,
     completedCount,
     toggleExercise,
     saveNote,
     addMedia,
+    saveJournalNote,
+    addJournalMedia,
     refetch: fetchLogs,
   };
 }

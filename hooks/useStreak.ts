@@ -6,7 +6,7 @@ export function useStreak(userId: string | undefined) {
   const [loading, setLoading] = useState(true);
 
   const computeStreak = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) return 0;
     setLoading(true);
 
     // Get all distinct dates where at least one exercise was completed
@@ -20,7 +20,7 @@ export function useStreak(userId: string | undefined) {
     if (!data || data.length === 0) {
       setStreak(0);
       setLoading(false);
-      return;
+      return 0;
     }
 
     const uniqueDates = [...new Set(data.map((d) => d.log_date))].sort().reverse();
@@ -31,7 +31,7 @@ export function useStreak(userId: string | undefined) {
     if (uniqueDates[0] !== today && uniqueDates[0] !== yesterday) {
       setStreak(0);
       setLoading(false);
-      return;
+      return 0;
     }
 
     let count = 1;
@@ -48,6 +48,7 @@ export function useStreak(userId: string | undefined) {
 
     setStreak(count);
     setLoading(false);
+    return count;
   }, [userId]);
 
   useEffect(() => { computeStreak(); }, [computeStreak]);

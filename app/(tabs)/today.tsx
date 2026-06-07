@@ -19,6 +19,7 @@ import { useMilestones } from '@/hooks/useMilestones';
 import { StreakDisplay } from '@/components/today/StreakDisplay';
 import { ProgressBar } from '@/components/today/ProgressBar';
 import { ExerciseCheckItem } from '@/components/today/ExerciseCheckItem';
+import { DailyCompletionSheet } from '@/components/today/DailyCompletionSheet';
 import { Card } from '@/components/ui/Card';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -29,8 +30,21 @@ export default function TodayScreen() {
   const { profile, recoveryPercent } = useProfile(user?.id);
   const { exercises } = useExercises(user?.id);
   const [selectedDate, setSelectedDate] = useState(getISODate(new Date()));
-  const { logs, media, completedCount, toggleExercise, saveNote, addMedia, refetch, loading } =
-    useTodayLog(user?.id, selectedDate);
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const [sheetStreak, setSheetStreak] = useState(0);
+  const {
+    logs,
+    media,
+    journalNote,
+    completedCount,
+    toggleExercise,
+    saveNote,
+    addMedia,
+    saveJournalNote,
+    addJournalMedia,
+    refetch,
+    loading,
+  } = useTodayLog(user?.id, selectedDate);
   const { streak, refetch: refetchStreak } = useStreak(user?.id);
   const { checkStreakMilestones, checkRecoveryMilestones } = useMilestones(user?.id);
 
@@ -56,6 +70,11 @@ export default function TodayScreen() {
     [selectedDate]
   );
 
+  const selectedWeekNumber = useMemo(
+    () => getWeekNumberForDate(profile?.injury_date, selectedDate, profile?.current_week),
+    [profile?.current_week, profile?.injury_date, selectedDate]
+  );
+
   useEffect(() => {
     if (streak > 0) checkStreakMilestones(streak);
   }, [checkStreakMilestones, streak]);
@@ -65,8 +84,21 @@ export default function TodayScreen() {
   }, [checkRecoveryMilestones, recoveryPercent]);
 
   const handleToggle = async (exerciseId: string, completed: boolean) => {
+    const existingLog = logs.find((item) => item.exercise_id === exerciseId);
+    const wasCompleted = existingLog?.completed ?? false;
+    const completesDay =
+      exercises.length > 0 &&
+      completed &&
+      !wasCompleted &&
+      completedCount + 1 === exercises.length;
+
     await toggleExercise(exerciseId, completed);
-    await refetchStreak();
+    const nextStreak = await refetchStreak();
+
+    if (completesDay) {
+      setSheetStreak(nextStreak ?? streak);
+      setSheetVisible(true);
+    }
   };
 
   const onRefresh = async () => {
@@ -195,6 +227,20 @@ export default function TodayScreen() {
           )}
         </View>
       </ScrollView>
+
+      {user ? (
+        <DailyCompletionSheet
+          visible={sheetVisible}
+          userId={user.id}
+          streak={sheetStreak || streak}
+          weekNumber={selectedWeekNumber}
+          initialNote={journalNote}
+          emphasizeVideo={Boolean((sheetStreak || streak) > 0 && (sheetStreak || streak) % 7 === 0)}
+          onSaveMedia={addJournalMedia}
+          onSaveNote={saveJournalNote}
+          onClose={() => setSheetVisible(false)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -213,6 +259,20 @@ function getISODate(date: Date) {
 
 function parseISODate(value: string) {
   return new Date(`${value}T00:00:00`);
+}
+
+function getWeekNumberForDate(
+  injuryDate: string | undefined,
+  selectedDate: string,
+  fallbackWeek = 1
+) {
+  if (!injuryDate) return fallbackWeek;
+
+  const start = parseISODate(injuryDate);
+  const target = parseISODate(selectedDate);
+  const diffDays = Math.floor((target.getTime() - start.getTime()) / 86400000);
+  if (diffDays < 0) return 1;
+  return Math.max(1, Math.floor(diffDays / 7) + 1);
 }
 
 function getTimeOfDay() {
