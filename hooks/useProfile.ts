@@ -7,7 +7,12 @@ export function useProfile(userId: string | undefined) {
   const [loading, setLoading] = useState(true);
 
   const fetchProfile = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     const { data } = await supabase
       .from('profiles')

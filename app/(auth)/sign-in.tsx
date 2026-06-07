@@ -5,11 +5,10 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  TouchableWithoutFeedback,
-  Keyboard,
   Alert,
   SafeAreaView,
   TouchableOpacity,
+  ScrollView,
 } from 'react-native';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/hooks/useAuth';
@@ -69,31 +68,34 @@ export default function SignIn() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View style={styles.container}>
-            <View style={styles.hero}>
-              <View style={styles.iconCircle}>
-                <Text style={styles.iconText}>💪</Text>
-              </View>
-              <Text style={styles.appName}>RecoveryTracker</Text>
-              <Text style={styles.tagline}>Your daily recovery companion</Text>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.hero}>
+            <View style={styles.iconCircle}>
+              <Text style={styles.iconText}>💪</Text>
             </View>
+            <Text style={styles.appName}>RecoveryTracker</Text>
+            <Text style={styles.tagline}>Your daily recovery companion</Text>
+          </View>
 
-            {awaitingConfirmation ? (
-              <View style={styles.form}>
-                <Text style={styles.sentIcon}>📬</Text>
-                <Text style={styles.heading}>Confirm your email</Text>
-                <Text style={styles.sub}>
-                  We sent a confirmation link to{'\n'}
-                  <Text style={styles.emailHighlight}>{email}</Text>
-                  {'\n\n'}Click the link in the email, then come back and sign in.
-                </Text>
-                <Button
-                  label="Back to sign in"
-                  onPress={() => { setAwaitingConfirmation(false); setMode('signin'); setPassword(''); setConfirmPassword(''); }}
-                />
-              </View>
-            ) : (
+          {awaitingConfirmation ? (
+            <View style={styles.form}>
+              <Text style={styles.sentIcon}>📬</Text>
+              <Text style={styles.heading}>Confirm your email</Text>
+              <Text style={styles.sub}>
+                We sent a confirmation link to{'\n'}
+                <Text style={styles.emailHighlight}>{email}</Text>
+                {'\n\n'}Click the link in the email, then come back and sign in.
+              </Text>
+              <Button
+                label="Back to sign in"
+                onPress={() => { setAwaitingConfirmation(false); setMode('signin'); setPassword(''); setConfirmPassword(''); }}
+              />
+            </View>
+          ) : (
             <View style={styles.form}>
               <Text style={styles.heading}>
                 {mode === 'signin' ? 'Sign in' : 'Create account'}
@@ -145,9 +147,8 @@ export default function SignIn() {
                 </Text>
               </TouchableOpacity>
             </View>
-            )}
-          </View>
-        </TouchableWithoutFeedback>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -157,8 +158,9 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   flex: { flex: 1 },
   container: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 24,
+    paddingVertical: 32,
     justifyContent: 'center',
     gap: 32,
   },
