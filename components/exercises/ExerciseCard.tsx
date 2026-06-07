@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Alert, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
 import { Exercise } from '@/types';
@@ -8,15 +8,27 @@ interface ExerciseCardProps {
   exercise: Exercise;
   onEdit: (exercise: Exercise) => void;
   onDuplicate: (exercise: Exercise) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => Promise<void>;
 }
 
 export function ExerciseCard({ exercise, onEdit, onDuplicate, onDelete }: ExerciseCardProps) {
-  const handleDelete = () => {
-    Alert.alert('Delete Exercise', `Remove "${exercise.name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => onDelete(exercise.id) },
-    ]);
+  const confirmDelete = () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      return window.confirm(`Remove "${exercise.name}"?`);
+    }
+
+    return new Promise<boolean>((resolve) => {
+      Alert.alert('Delete Exercise', `Remove "${exercise.name}"?`, [
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Delete', style: 'destructive', onPress: () => resolve(true) },
+      ]);
+    });
+  };
+
+  const handleDelete = async () => {
+    const confirmed = await confirmDelete();
+    if (!confirmed) return;
+    await onDelete(exercise.id);
   };
 
   return (

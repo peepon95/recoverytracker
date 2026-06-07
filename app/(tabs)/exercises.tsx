@@ -7,6 +7,7 @@ import {
   RefreshControl,
   TouchableOpacity,
   SafeAreaView,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
@@ -59,6 +60,13 @@ export default function ExercisesScreen() {
     return addExercise(data);
   };
 
+  const handleDelete = async (id: string) => {
+    const { error } = await deleteExercise(id);
+    if (error) {
+      Alert.alert('Delete failed', error.message ?? 'Unable to delete exercise.');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
@@ -92,7 +100,7 @@ export default function ExercisesScreen() {
               exercise={ex}
               onEdit={handleOpenEdit}
               onDuplicate={duplicateExercise}
-              onDelete={deleteExercise}
+              onDelete={handleDelete}
             />
           ))
         )}
