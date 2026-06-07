@@ -6,10 +6,12 @@ import { Exercise } from '@/types';
 
 interface ExerciseCardProps {
   exercise: Exercise;
+  onEdit: (exercise: Exercise) => void;
+  onDuplicate: (exercise: Exercise) => void;
   onDelete: (id: string) => void;
 }
 
-export function ExerciseCard({ exercise, onDelete }: ExerciseCardProps) {
+export function ExerciseCard({ exercise, onEdit, onDuplicate, onDelete }: ExerciseCardProps) {
   const handleDelete = () => {
     Alert.alert('Delete Exercise', `Remove "${exercise.name}"?`, [
       { text: 'Cancel', style: 'cancel' },
@@ -28,9 +30,17 @@ export function ExerciseCard({ exercise, onDelete }: ExerciseCardProps) {
           </Text>
         </View>
       </View>
-      <TouchableOpacity onPress={handleDelete} style={styles.deleteBtn} hitSlop={8}>
-        <Ionicons name="trash-outline" size={18} color={Colors.error} />
-      </TouchableOpacity>
+      <View style={styles.actions}>
+        <TouchableOpacity onPress={() => onDuplicate(exercise)} style={styles.actionBtn} hitSlop={8}>
+          <Ionicons name="copy-outline" size={18} color={Colors.primary} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => onEdit(exercise)} style={styles.actionBtn} hitSlop={8}>
+          <Ionicons name="create-outline" size={18} color={Colors.textSecondary} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={handleDelete} style={styles.actionBtn} hitSlop={8}>
+          <Ionicons name="trash-outline" size={18} color={Colors.error} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -56,5 +66,6 @@ const styles = StyleSheet.create({
   },
   name: { fontSize: 15, fontWeight: '600', color: Colors.text },
   meta: { fontSize: 12, color: Colors.textSecondary, marginTop: 2 },
-  deleteBtn: { padding: 4 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 12 },
+  actionBtn: { padding: 4 },
 });

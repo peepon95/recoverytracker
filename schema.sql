@@ -102,11 +102,15 @@ create policy "Users manage own journal"
 create table if not exists public.media_uploads (
   id            uuid primary key default uuid_generate_v4(),
   user_id       uuid not null references auth.users on delete cascade,
+  exercise_id   uuid references public.exercises on delete cascade,
   log_date      date not null default current_date,
   storage_path  text not null,
   media_type    text not null default 'photo',
   created_at    timestamptz not null default now()
 );
+
+alter table public.media_uploads
+  add column if not exists exercise_id uuid references public.exercises on delete cascade;
 
 alter table public.media_uploads enable row level security;
 

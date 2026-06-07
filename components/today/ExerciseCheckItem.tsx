@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
-import { Exercise, DailyLog } from '@/types';
+import { Exercise, DailyLog, MediaUpload } from '@/types';
+import { MediaUploader } from './MediaUploader';
 
 if (Platform.OS === 'android') {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -19,20 +20,30 @@ if (Platform.OS === 'android') {
 
 interface ExerciseCheckItemProps {
   exercise: Exercise;
+  userId: string;
   log?: DailyLog;
+  media: MediaUpload[];
   onToggle: (exerciseId: string, completed: boolean) => void;
   onSaveNote: (exerciseId: string, note: string) => void;
+  onUploadMedia: (exerciseId: string, storagePath: string, type: 'photo' | 'video') => void;
 }
 
 export function ExerciseCheckItem({
   exercise,
+  userId,
   log,
+  media,
   onToggle,
   onSaveNote,
+  onUploadMedia,
 }: ExerciseCheckItemProps) {
   const [expanded, setExpanded] = useState(false);
   const [note, setNote] = useState(log?.notes ?? '');
   const completed = log?.completed ?? false;
+
+  useEffect(() => {
+    setNote(log?.notes ?? '');
+  }, [log?.notes]);
 
   const toggle = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -71,6 +82,7 @@ export function ExerciseCheckItem({
 
       {expanded && (
         <View style={styles.noteArea}>
+          <Text style={styles.subLabel}>Notes</Text>
           <TextInput
             style={styles.noteInput}
             placeholder="Add a note…"
@@ -79,6 +91,14 @@ export function ExerciseCheckItem({
             onChangeText={setNote}
             onBlur={() => onSaveNote(exercise.id, note)}
             multiline
+          />
+
+          <Text style={styles.subLabel}>Progress proof</Text>
+          <MediaUploader
+            userId={userId}
+            exerciseId={exercise.id}
+            media={media}
+            onUpload={onUploadMedia}
           />
         </View>
       )}
@@ -120,10 +140,20 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12, color: Colors.textSecondary, marginTop: 2 },
   noteBtn: { padding: 4 },
   noteArea: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: Colors.border },
+  subLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textSecondary,
+    marginBottom: 8,
+  },
   noteInput: {
     fontSize: 14,
     color: Colors.text,
     minHeight: 60,
     textAlignVertical: 'top',
+    backgroundColor: Colors.surfaceSecondary,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
   },
 });

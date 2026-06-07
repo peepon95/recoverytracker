@@ -78,6 +78,7 @@ export interface JournalEntry {
 export interface MediaUpload {
   id: string;
   user_id: string;
+  exercise_id: string | null;
   log_date: string;
   storage_path: string;
   media_type: MediaType;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -11,23 +11,26 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
 import { EXERCISE_CATEGORIES, EXERCISE_FREQUENCIES } from '@/constants/categories';
-import { ExerciseCategory, ExerciseFrequency } from '@/types';
+import { Exercise, ExerciseCategory, ExerciseFrequency } from '@/types';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+
+type ExerciseFormData = {
+  name: string;
+  category: ExerciseCategory;
+  sets: number;
+  reps: number;
+  frequency: ExerciseFrequency;
+};
 
 interface AddExerciseFormProps {
   visible: boolean;
   onClose: () => void;
-  onSubmit: (data: {
-    name: string;
-    category: ExerciseCategory;
-    sets: number;
-    reps: number;
-    frequency: ExerciseFrequency;
-  }) => Promise<unknown>;
+  onSubmit: (data: ExerciseFormData) => Promise<{ error?: Error | null }>;
+  initialValues?: Exercise | null;
 }
 
-export function AddExerciseForm({ visible, onClose, onSubmit }: AddExerciseFormProps) {
+export function AddExerciseForm({ visible, onClose, onSubmit, initialValues }: AddExerciseFormProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<ExerciseCategory>('Stretching');
   const [sets, setSets] = useState('3');
@@ -35,16 +38,26 @@ export function AddExerciseForm({ visible, onClose, onSubmit }: AddExerciseFormP
   const [frequency, setFrequency] = useState<ExerciseFrequency>('Daily');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const isEditing = Boolean(initialValues);
 
-  const reset = () => {
-    setName(''); setSets('3'); setReps('10');
-    setCategory('Stretching'); setFrequency('Daily'); setError('');
+  const reset = (exercise?: Exercise | null) => {
+    setName(exercise?.name ?? '');
+    setCategory(exercise?.category ?? 'Stretching');
+    setSets(String(exercise?.sets ?? 3));
+    setReps(String(exercise?.reps ?? 10));
+    setFrequency(exercise?.frequency ?? 'Daily');
+    setError('');
   };
+
+  useEffect(() => {
+    if (!visible) return;
+    reset(initialValues);
+  }, [visible, initialValues]);
 
   const handleSubmit = async () => {
     if (!name.trim()) { setError('Exercise name is required.'); return; }
     setLoading(true);
-    await onSubmit({
+    const { error: submitError } = await onSubmit({
       name: name.trim(),
       category,
       sets: parseInt(sets) || 3,
@@ -52,16 +65,20 @@ export function AddExerciseForm({ visible, onClose, onSubmit }: AddExerciseFormP
       frequency,
     });
     setLoading(false);
-    reset();
+    if (submitError) {
+      setError(submitError.message ?? 'Unable to save exercise.');
+      return;
+    }
+    reset(null);
     onClose();
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={false}>
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
       <SafeAreaView style={styles.safe}>
         <View style={styles.header}>
-          <Text style={styles.title}>Add Exercise</Text>
-          <TouchableOpacity onPress={() => { reset(); onClose(); }}>
+          <Text style={styles.title}>{isEditing ? 'Edit Exercise' : 'Add Exercise'}</Text>
+          <TouchableOpacity onPress={() => { reset(null); onClose(); }}>
             <Ionicons name="close" size={24} color={Colors.text} />
           </TouchableOpacity>
         </View>
@@ -123,7 +140,7 @@ export function AddExerciseForm({ visible, onClose, onSubmit }: AddExerciseFormP
           </View>
 
           <Button
-            label="Add Exercise"
+            label={isEditing ? 'Save Changes' : 'Add Exercise'}
             onPress={handleSubmit}
             loading={loading}
             style={styles.submit}
